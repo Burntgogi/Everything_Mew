@@ -90,14 +90,16 @@ host may continue to use `everything-mew-lite` as a compatibility server.
 
 1. Decide whether the task is metadata discovery. If it is content or code understanding, use `read`, `grep`, `ast-grep`, or LSP instead.
 2. Build a scoped Everything query. Pass a known absolute project directory inside the host-configured `EVERYTHING_MCP_ALLOWED_ROOTS` through the `scope` argument, then add extension, date, size, and noisy-directory exclusions.
-3. Call `everything_search` with path-first output and `metadata=false` unless metadata is required. Its `totalCount` is Everything's full match count from the same query, so call `everything_count` separately only when you want no paths at all.
-4. If `totalCount` is much larger than the returned items, refine instead of raising the limit.
+3. Call `everything_search` with path-first output and `metadata=false` unless metadata is required. Scoped searches report `countReturned` and `truncated` from permitted candidates. Use `everything_count` for a lower bound without returning paths.
+4. Refine the query if `truncated` is true or if you need a more selective sample.
 5. Inspect only selected candidate paths with `read`, `grep`, `ast-grep`, or LSP.
+
+Unscoped IPC searches return `totalCount` when the host allows unscoped queries.
 
 Preferred chain:
 
 ```text
-everything_search (check totalCount) -> refine if needed -> read/grep/ast-grep/LSP
+everything_search (check countReturned and truncated) -> refine if needed -> read/grep/ast-grep/LSP
 ```
 
 Lead the query with an indexed filter such as `ext:`, `size:`, `dm:`, `wfn:`,

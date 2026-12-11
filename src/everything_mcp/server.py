@@ -55,8 +55,14 @@ def everything_count(
         selected = adapter or select_adapter()
     except ValueError as exc:
         return {"count": None, "tooBroad": False, "recommendation": str(exc), **_failure("configuration_error", exc)}
+    scoped = bool(scope and scope.strip())
     try:
-        count = selected.count(query=query, scope=scope)
+        if scoped:
+            batch = selected.search(query=query, scope=scope, limit=HARD_LIMIT)
+            hits = batch.hits if isinstance(batch, SearchBatch) else batch
+            count = sum(active_policy.allows_path(hit.path, scope) for hit in hits[:HARD_LIMIT])
+        else:
+            count = selected.count(query=query, scope=scope)
     except BackendUnavailableError as exc:
         return {"count": None, "tooBroad": False, "recommendation": str(exc), **_failure("backend_unavailable", exc)}
     except EverythingMcpError as exc:
@@ -67,6 +73,9 @@ def everything_count(
         "tooBroad": too_broad,
         "recommendation": "refine query before search" if too_broad else "search",
     }
+    if scoped:
+        result["countIsLowerBound"] = True
+        result["recommendation"] = "refine the query or use everything_search for permitted paths"
     hint = unknown_function_note(query) if count == 0 else None
     if hint:
         result["notes"] = [hint]
@@ -110,7 +119,10 @@ def everything_search(
     if isinstance(search_result, SearchBatch):
         hits = list(search_result.hits)
         notes = search_result.notes
-        total_count = search_result.total_count
+        # An indexed scope is a prefilter. The adapter total cannot account for
+        # the path policy, including hits beyond the fetched window.
+        if not (scope and scope.strip()):
+            total_count = search_result.total_count
     else:
         hits = search_result
         notes = ()
@@ -123,7 +135,6 @@ def everything_search(
         "items": path_first_items(visible, metadata),
     }
     if total_count is not None:
-        # Everything's match count for the scoped query, from the same IPC reply.
         result["totalCount"] = total_count
     if safe_limit == HARD_LIMIT and truncated:
         result["recommendation"] = "result hard cap reached; refine by path, filename, extension, date, or size"

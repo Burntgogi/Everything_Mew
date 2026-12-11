@@ -98,10 +98,11 @@ def test_count_and_metadata_use_the_same_policy(monkeypatch: MonkeyPatch) -> Non
         "README ext:md", scope=r"C:\Work", metadata=True, adapter=adapter
     )
 
-    assert count["count"] == 3
-    assert adapter.count_calls == [("README ext:md", r"C:\Work")]
+    assert count["count"] == 1
+    assert count["countIsLowerBound"] is True
+    assert adapter.count_calls == []
     assert denied_metadata["denied"] is True
-    assert adapter.search_calls == [("README ext:md", r"C:\Work", True)]
+    assert adapter.search_calls == [("README ext:md", r"C:\Work", False), ("README ext:md", r"C:\Work", True)]
     assert allowed_metadata["items"] == [{"path": r"C:\Work\README.md", "size": 10}]
 
 

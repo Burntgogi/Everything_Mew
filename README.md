@@ -82,8 +82,8 @@ What this means for Windows agent work:
 - **Date and size questions become one call.** Glob cannot filter by date or
   size. Without the index, the agent writes a slow shell pipeline, and in our
   runs that pipeline gave a wrong answer.
-- **Fewer and cheaper turns.** One `everything_search` call returns the paths
-  and `totalCount`, so the agent does not need a separate count call.
+- **Fewer and cheaper turns.** One `everything_search` call returns candidate
+  paths and shows whether more permitted candidates were found in its sample.
 - **Small known folders do not gain.** Inside one repository, Glob is already
   fast. The remaining gap in the last row is start-up: `claude -p` spends
   about 3 s connecting to any MCP server, while the Everything_Mew handshake
@@ -100,13 +100,16 @@ Use Everything_Mew as a low-token discovery layer, then switch to the normal
 content or code tool for the selected paths:
 
 ```text
-everything_search (check totalCount) -> read/grep/ast-grep/LSP on selected paths
+everything_search (check countReturned and truncated) -> read/grep/ast-grep/LSP on selected paths
 ```
 
 - `everything_search` returns compact path-first candidates with optional
-  metadata, plus `totalCount`: Everything's full match count from the same
-  query, so one call both sizes and samples the result.
-- `everything_count` checks result volume without materializing any paths.
+  metadata. With a scope, `countReturned` and `truncated` describe the
+  permitted candidates in the fetched sample. Unscoped IPC searches also
+  return the index total in `totalCount`.
+- `everything_count` returns a lower bound for scoped queries
+  (`countIsLowerBound: true`) by checking up to 100 candidates. An unscoped
+  count uses the index total.
 - `read`, `grep`, `ast-grep`, and LSP remain responsible for file contents and
   code semantics.
 
@@ -360,9 +363,8 @@ wire rules but sends every message with `SendMessageTimeout` (the SDK uses an
 unbounded `SendMessage`), allows `WM_COPYDATA` through UIPI on its reply window
 so elevated agents still get replies, uses a unique reply ID per query with a
 bounded 15-second wait, and keeps no global SDK state to reset.
-`everything_count` requests only the total count with zero result flags and a
-maximum of zero results, like `Everything_SetMax(0)`. `everything_search`
-reports the reply's total count as `totalCount`.
+Unscoped `everything_count` requests only the total count with zero result
+flags and a maximum of zero results, like `Everything_SetMax(0)`.
 
 Everything evaluates AND operands from left to right, and the trusted scope is a
 full-path match. The server puts the grouped query before the scope only when
@@ -422,7 +424,7 @@ failures, policy denials, and configuration errors set `isError=true` with an
 
 ## Usage examples
 
-Find an exact file name. Read `totalCount` to see the full match count:
+Find an exact file name. Check the returned paths and `truncated`:
 
 ```text
 everything_search(query="wfn:pyproject.toml", scope="C:\Work")

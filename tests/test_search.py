@@ -7,6 +7,8 @@ import pytest
 from pytest import MonkeyPatch
 
 from everything_mcp.adapters.es_cli import EsCliAdapter
+from everything_mcp.contracts import SearchBatch, SearchHit, SortName
+from everything_mcp.policy import SearchPolicy
 
 contracts = import_module("everything_mcp.contracts")
 server = import_module("everything_mcp.server")
@@ -62,6 +64,82 @@ class SdkFixtureAdapter:
     ) -> list[object]:
         self.calls.append({"query": query, "scope": scope, "limit": limit, "sort": sort, "metadata": metadata})
         return self.hits[:limit]
+
+
+class CountedAdapter:
+    name = "fake"
+
+    def __init__(self, hits: list[SearchHit], total: int) -> None:
+        self.batch = SearchBatch(hits=hits, total_count=total)
+
+    def status(self) -> Any:
+        raise AssertionError("search and count must not query adapter status")
+
+    def search(
+        self,
+        query: str,
+        scope: str | None = None,
+        limit: int = 25,
+        sort: SortName = "name",
+        metadata: bool = False,
+    ) -> SearchBatch:
+        return SearchBatch(hits=self.batch.hits[:limit], total_count=self.batch.total_count)
+
+    def count(self, query: str, scope: str | None = None) -> int:
+        raise AssertionError("scoped calls must never request a server-side total")
+
+
+@pytest.mark.parametrize("policy", [SearchPolicy(allowed_roots=(r"C:\Work",)), SearchPolicy(allow_unscoped=True)])
+@pytest.mark.parametrize("visible_count", [0, 1, 2])
+def test_scoped_count_metadata_ignores_hidden_hits(policy: SearchPolicy, visible_count: int) -> None:
+    scope = r"C:\Work"
+    query = "name:x ext:md"
+    visible = [SearchHit(fr"{scope}\file{i}.md") for i in range(visible_count)]
+    hidden = [SearchHit(r"C:\Work-backup\one.md"), SearchHit(r"C:\private\two.md")]
+    baseline = CountedAdapter(visible, visible_count)
+    with_hidden = CountedAdapter(visible + hidden, visible_count + 5000)
+
+    result = server.everything_search(query, scope, limit=1, adapter=with_hidden, policy=policy)
+    assert result == server.everything_search(query, scope, limit=1, adapter=baseline, policy=policy)
+    assert result["countReturned"] == min(visible_count, 1)
+    assert result["truncated"] is (visible_count > 1)
+    assert "totalCount" not in result
+    assert ("notes" in result) is (visible_count == 0)
+
+    count = server.everything_count(query, scope, adapter=with_hidden, policy=policy)
+    assert count == server.everything_count(query, scope, adapter=baseline, policy=policy)
+    assert count["count"] == visible_count
+    assert count["countIsLowerBound"] is True
+
+
+def test_restricted_search_counts_only_hits_that_pass_realpath_policy(monkeypatch: MonkeyPatch) -> None:
+    from everything_mcp import policy
+
+    canonical_path = policy._canonical_path
+    linked_hit = r"C:\Work\linked\secret.md"
+    monkeypatch.setattr(
+        policy, "_canonical_path",
+        lambda path: r"C:\private\secret.md" if path == linked_hit else canonical_path(path),
+    )
+    active_policy = SearchPolicy(allowed_roots=(r"C:\Work",))
+    adapter = CountedAdapter([SearchHit(linked_hit)], 1)
+
+    result = server.everything_search("ext:md", r"C:\Work", adapter=adapter, policy=active_policy)
+    count = server.everything_count("ext:md", r"C:\Work", adapter=adapter, policy=active_policy)
+
+    assert result == {"items": [], "countReturned": 0, "truncated": False}
+    assert count["count"] == 0
+
+
+def test_scoped_count_is_bounded_by_the_candidate_window() -> None:
+    scope = r"C:\Work"
+    hits = [SearchHit(fr"{scope}\file{i}.md") for i in range(110)]
+    adapter = CountedAdapter(hits, 5000)
+
+    count = server.everything_count("ext:md", scope, adapter=adapter)
+
+    assert count["count"] == 100
+    assert count["countIsLowerBound"] is True
 
 
 def test_search_defaults_to_path_first_and_limit_25() -> None:
