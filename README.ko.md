@@ -80,8 +80,8 @@ Windows 에이전트 작업에서의 의미는 다음과 같습니다.
 - **날짜·크기 조건이 호출 한 번으로 끝납니다.** Glob은 날짜나 크기로 거르지
   못합니다. 인덱스가 없으면 에이전트가 느린 셸 파이프라인을 작성하는데, 측정
   중 이 방식이 오답을 낸 적이 있습니다.
-- **턴이 줄고 비용이 내려갑니다.** `everything_search` 한 번으로 경로와
-  `totalCount`를 함께 받으므로 개수를 따로 세는 호출이 필요 없습니다.
+- **턴이 줄고 비용이 내려갑니다.** `everything_search` 한 번으로 경로와 검색
+  표본에서 허용된 후보가 더 있는지 확인할 수 있습니다.
 - **작고 위치를 아는 폴더에서는 이득이 없습니다.** 저장소 하나 안에서는 Glob도
   이미 빠릅니다. 마지막 행의 차이는 기동 시간입니다. `claude -p`는 MCP 서버에
   연결하는 데 약 3초를 더 쓰지만, Everything_Mew의 핸드셰이크는 0.12초입니다.
@@ -98,13 +98,15 @@ Everything_Mew를 토큰 사용량이 적은 후보 탐색 계층으로 사용�
 경로는 일반 콘텐츠 또는 코드 도구로 확인하세요.
 
 ```text
-everything_search (totalCount 확인) -> read/grep/ast-grep/LSP on selected paths
+everything_search (countReturned, truncated 확인) -> read/grep/ast-grep/LSP on selected paths
 ```
 
-- `everything_search`는 경로 중심의 간결한 후보와 선택적 메타데이터, 그리고
-  같은 쿼리에서 얻은 Everything 전체 일치 개수인 `totalCount`를 반환합니다.
-  호출 한 번으로 결과 규모와 표본을 함께 얻을 수 있습니다.
-- `everything_count`는 경로 목록을 만들지 않고 결과 규모만 확인합니다.
+- `everything_search`는 경로 중심의 간결한 후보와 선택적 메타데이터를 반환합니다.
+  범위를 지정하면 `countReturned`와 `truncated`는 가져온 표본 중 허용된
+  후보를 기준으로 합니다. 범위 없는 IPC 검색은 색인 전체 일치 개수인
+  `totalCount`도 반환합니다.
+- `everything_count`는 범위를 지정하면 후보를 최대 100개 확인해 일치 개수의
+  하한(`countIsLowerBound: true`)을 반환합니다. 범위가 없으면 색인 개수를 사용합니다.
 - 파일 내용과 코드 의미는 `read`, `grep`, `ast-grep`, LSP로 확인하세요.
 
 Codex에는 에이전트 스킬과 `everything-mew-once` 사용을 권장합니다. 요청할
@@ -355,9 +357,9 @@ AI agent
 `SendMessageTimeout`으로 보냅니다(SDK는 제한 없는 `SendMessage` 사용). 또한
 응답 창에서 UIPI를 통과하는 `WM_COPYDATA`를 허용해 관리자 권한 에이전트도
 응답을 받으며, 쿼리마다 고유 응답 ID와 최대 15초 대기를 사용하고 초기화할
-전역 SDK 상태를 두지 않습니다. `everything_count`는 `Everything_SetMax(0)`과
-같이 결과 플래그를 0, 최대 결과 수를 0으로 두고 전체 개수만 요청합니다.
-`everything_search`는 응답의 전체 개수를 `totalCount`로 알려 줍니다.
+전역 SDK 상태를 두지 않습니다. 범위 없는 `everything_count`는
+`Everything_SetMax(0)`과 같이 결과 플래그를 0, 최대 결과 수를 0으로 두고
+전체 개수만 요청합니다.
 
 Everything은 AND 피연산자를 왼쪽부터 평가하고, 신뢰된 범위는 전체 경로
 일치입니다. 서버는 다음 두 조건을 모두 만족할 때만 묶은 쿼리를 범위보다 앞에
@@ -416,7 +418,7 @@ Windows 11, Python 3.13, Everything 1.4.1.1024에서 범위를 지정한 `ext:py
 
 ## 사용 예시
 
-정확한 파일 이름을 찾으세요. 전체 일치 개수는 `totalCount`에서 확인합니다.
+정확한 파일 이름을 찾으세요. 반환된 경로와 `truncated`를 확인합니다.
 
 ```text
 everything_search(query="wfn:pyproject.toml", scope="C:\Work")

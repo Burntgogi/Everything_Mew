@@ -40,17 +40,17 @@ def test_broad_unscoped_count_returns_refine_without_backend_call() -> None:
     assert adapter.calls == []
 
 
-def test_scoped_count_calls_adapter_and_allows_search() -> None:
+def test_unscoped_count_calls_adapter_and_allows_search() -> None:
     adapter = CountingAdapter(42)
 
-    result = server.everything_count("ext:md", scope=r"C:\Work", adapter=adapter)
+    result = server.everything_count("report ext:md", adapter=adapter)
 
     assert result == {"count": 42, "tooBroad": False, "recommendation": "search"}
-    assert adapter.calls == [("ext:md", r"C:\Work")]
+    assert adapter.calls == [("report ext:md", None)]
 
 
 def test_large_count_recommends_refinement() -> None:
-    result = server.everything_count("ext:md", scope=r"C:\Work", adapter=CountingAdapter(5000))
+    result = server.everything_count("report ext:md", adapter=CountingAdapter(5000))
 
     assert result["count"] == 5000
     assert result["tooBroad"] is True

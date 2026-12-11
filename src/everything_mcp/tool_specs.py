@@ -76,7 +76,7 @@ TOOL_SPECS: Final = (
     ),
     ToolSpec(
         name="everything_count",
-        description="Count matching Everything results inside a host-allowed scope.",
+        description="Count matching Everything results. Scoped counts are lower bounds from up to 100 candidates.",
         properties=_properties(
             query=PropertySpec("string"),
             scope=PropertySpec("string"),
@@ -89,7 +89,8 @@ TOOL_SPECS: Final = (
         description=(
             "Find Windows files and folders from the Everything index without walking directories; "
             "use it instead of Glob or recursive shell listings for large trees or date/size filters. "
-            "Returns path-first candidates and totalCount for the whole match set. Pass an absolute scope "
+            "Returns path-first candidates and countReturned. Unscoped IPC searches also report totalCount. "
+            "Pass an absolute scope "
             "inside the host-allowed roots. Everything 1.4 syntax: ext:toml;md, wfn:pyproject.toml (exact "
             "name), lite* (name prefix), lite (name contains), dm:today, dm:thisweek, size:>10mb, file:, "
             "folder:, !node_modules (exclude), a|b (OR). There is no name: function. "

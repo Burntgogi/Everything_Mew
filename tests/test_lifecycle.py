@@ -88,17 +88,18 @@ def test_empty_results_and_refinement_guidance_are_not_errors() -> None:
     empty = server.everything_search("ext:py", SCOPE, adapter=Adapter(SearchBatch(hits=(), total_count=0)), policy=POLICY)
     broad = server.everything_search("*", None, adapter=Adapter(error=AssertionError()), policy=POLICY)
 
-    assert empty == {"countReturned": 0, "truncated": False, "items": [], "totalCount": 0}
+    assert empty == {"countReturned": 0, "truncated": False, "items": []}
     assert broad["tooBroad"] is True
     assert lite_stdio._tool_success(empty)["isError"] is False
     assert lite_stdio._tool_success(broad)["isError"] is False
 
 
-def test_search_publishes_everythings_total_count() -> None:
+def test_unscoped_search_publishes_everythings_total_count() -> None:
     hits = [SearchHit(rf"{SCOPE}\file{i}.py") for i in range(3)]
 
     result = server.everything_search(
-        "ext:py", SCOPE, limit=2, adapter=Adapter(SearchBatch(hits=hits, total_count=812)), policy=POLICY
+        "file ext:py", limit=2, adapter=Adapter(SearchBatch(hits=hits, total_count=812)),
+        policy=SearchPolicy(allow_unscoped=True),
     )
 
     assert result["countReturned"] == 2
