@@ -12,7 +12,7 @@
   <img alt="Windows" src="https://img.shields.io/badge/platform-Windows-0078D4">
   <img alt="Python 3.11부터 3.14" src="https://img.shields.io/badge/Python-3.11--3.14-3776AB">
   <img alt="읽기 전용 MCP 도구" src="https://img.shields.io/badge/MCP-read--only-1F883D">
-  <a href="LICENSE"><img alt="SE-PL-P-1.1 라이선스" src="https://img.shields.io/badge/License-SE--PL--P--1.1-blue"></a>
+  <a href="LICENSE"><img alt="SE-PL-P-1.2 라이선스" src="https://img.shields.io/badge/License-SE--PL--P--1.2-blue"></a>
 </p>
 
 <p align="center">
@@ -559,7 +559,7 @@ py -m build
 - [`docs/releases/`](docs/releases/)에는 한영 릴리스 노트가 있습니다.
 - [CONTRIBUTING.md](CONTRIBUTING.md)에는 개발과 릴리스 재현 절차가 있습니다.
 - [SECURITY.md](SECURITY.md)에는 비공개 취약점 신고 정책이 있습니다.
-- [LICENSE](LICENSE)에는 SE-PL-P-1.1 전문이 있습니다.
+- [LICENSE](LICENSE)에는 SE-PL-P-1.2 전문이 있습니다.
 
 ## 기여자 참고
 
@@ -571,4 +571,4 @@ py -m build
   로컬 Everything 바이너리만 가리키게 설정하세요.
 - 명령, 링크, 배지, 요구 사항, 릴리스 설명을 변경할 때는 `README.md`와
   `README.ko.md`의 구조를 함께 맞추세요.
-- 이 프로젝트는 SE-PL-P-1.1으로 배포합니다.
+- 이 프로젝트는 SE-PL-P-1.2으로 배포합니다.
