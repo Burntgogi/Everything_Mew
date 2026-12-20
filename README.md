@@ -12,7 +12,7 @@
   <img alt="Windows" src="https://img.shields.io/badge/platform-Windows-0078D4">
   <img alt="Python 3.11 through 3.14" src="https://img.shields.io/badge/Python-3.11--3.14-3776AB">
   <img alt="Read-only MCP tools" src="https://img.shields.io/badge/MCP-read--only-1F883D">
-  <a href="LICENSE"><img alt="Apache-2.0 license" src="https://img.shields.io/badge/license-Apache--2.0-blue"></a>
+  <a href="LICENSE"><img alt="SE-PL-P-1.1 license" src="https://img.shields.io/badge/License-SE--PL--P--1.1-blue"></a>
 </p>
 
 <p align="center">
@@ -564,7 +564,7 @@ history is in [CHANGELOG.md](CHANGELOG.md).
 - [`docs/releases/`](docs/releases/): bilingual release notes.
 - [CONTRIBUTING.md](CONTRIBUTING.md): development and release reproduction.
 - [SECURITY.md](SECURITY.md): private vulnerability reporting policy.
-- [LICENSE](LICENSE): Apache License 2.0.
+- [LICENSE](LICENSE): SE-PL-P-1.1.
 
 ## Contributor notes
 
@@ -576,4 +576,4 @@ history is in [CHANGELOG.md](CHANGELOG.md).
   trusted local Everything binaries.
 - Keep `README.md` and `README.ko.md` structurally synchronized when changing
   commands, links, badges, requirements, or release claims.
-- This project is licensed under Apache License 2.0.
+- This project is licensed under SE-PL-P-1.1.
